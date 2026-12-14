@@ -2,8 +2,8 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>acquario</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acquario — Betta splendens</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -19,7 +19,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #092536;
+            background-color: #061b29;
         }
         canvas {
             display: block;
@@ -27,17 +27,18 @@
             height: 100%;
             touch-action: none;
         }
-        /* Effetto vetro satinato per le schede informative */
+        /* Vetro satinato raffinato con luce sul bordo superiore */
         .glass-panel {
-            background: rgba(12, 28, 44, 0.62);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.28);
+            background: linear-gradient(180deg, rgba(16, 38, 58, 0.72) 0%, rgba(9, 24, 38, 0.66) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-top-color: rgba(255, 255, 255, 0.26);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         }
         .glass-pill {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
         }
         /* Cursore spugna quando si pulisce */
         .sponge-cursor {
@@ -46,86 +47,97 @@
         .sponge-cursor:active {
             cursor: grabbing;
         }
-        /* Animazione leggera per notifiche */
+        /* Animazione morbida per notifiche */
         @keyframes fadeSlideDown {
-            from { opacity: 0; transform: translate(-50%, -12px); }
-            to { opacity: 1; transform: translate(-50%, 0); }
+            from { opacity: 0; transform: translate(-50%, -10px) scale(0.97); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
         }
         .toast-anim {
-            animation: fadeSlideDown 0.3s ease-out forwards;
+            animation: fadeSlideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
-<body class="relative text-white">
+<body class="relative text-white antialiased">
 
     <!-- Canvas Principale dell'Acquario -->
     <canvas id="aquariumCanvas" class="sponge-cursor"></canvas>
 
-    <!-- Header Superiore Sempre Visibile (Info Specie, Cibo, Pulizia, Giorno/Notte) -->
-    <header class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 pointer-events-none">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+    <!-- Header Superiore Compatto & Arioso -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 pointer-events-auto">
             
-            <!-- 1. Nome Acquario & Scheda Specie -->
-            <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400/30 to-indigo-500/30 border border-sky-300/30 flex items-center justify-center shrink-0">
-                    <!-- Icona Pesce Betta stilizzata -->
+            <!-- 1. Identità Acquario + Counter Giorni Attivi -->
+            <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400/25 to-indigo-500/25 border border-sky-300/30 flex items-center justify-center shrink-0 shadow-inner">
                     <svg class="w-5 h-5 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M19.5 12c-1.8-2.4-4.5-4-7.5-4-1.6 0-3.1.4-4.4 1.2L4 6.5v11l3.6-2.7c1.3.8 2.8 1.2 4.4 1.2 3 0 5.7-1.6 7.5-4 .3-.4.3-.9 0-1.3zM14.5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
                     </svg>
                 </div>
                 <div class="leading-tight">
-                    <div class="text-[10px] uppercase tracking-wider text-sky-300/90 font-semibold">acquario</div>
-                    <div class="text-xs sm:text-sm font-semibold text-white">Betta splendens <span class="text-white/60 font-normal hidden md:inline">(S &amp; G)</span></div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs sm:text-sm font-semibold tracking-tight text-white">Betta splendens</span>
+                        <!-- Counter Giorni di Attività -->
+                        <span id="headerDaysCounter" title="Giorni da cui l'acquario è attivo" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-400/15 border border-sky-300/30 text-[11px] font-semibold text-sky-200">
+                            <span>🗓️</span>
+                            <span id="headerDaysText">Giorno 1</span>
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-white/65 mt-0.5 flex items-center gap-1.5">
+                        <span id="headerFishNames">S &amp; G</span>
+                        <span class="text-white/30">•</span>
+                        <span id="headerActiveSubtext">Attivo da 1 giorno</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- 2. Scheda Cibo & Frequenza -->
-            <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-3">
+            <!-- 2. Scheda Cibo & Pasti Giornalieri -->
+            <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
                 <div class="leading-tight">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Cibo: 1-2 volte/giorno</span>
-                    </div>
-                    <div class="text-xs text-white/85 flex items-center gap-1.5 mt-0.5">
-                        <span>Pasti oggi:</span>
-                        <span id="feedCountBadge" class="font-bold text-amber-300">0/2</span>
+                    <div class="text-[10px] uppercase tracking-wider text-amber-300/90 font-semibold">Cibo • 1–2/giorno</div>
+                    <div class="flex items-center gap-2 mt-1">
+                        <div class="flex items-center gap-1" id="feedDots">
+                            <span class="w-2 h-2 rounded-full bg-white/20 transition-colors"></span>
+                            <span class="w-2 h-2 rounded-full bg-white/20 transition-colors"></span>
+                        </div>
+                        <span id="feedCountBadge" class="text-xs font-semibold text-amber-300">0/2 oggi</span>
                     </div>
                 </div>
-                <button id="feedBtn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 transition text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer">
+                <button id="feedBtn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 active:scale-95 transition text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer">
                     <span>🫧</span>
                     <span>Dai cibo</span>
                 </button>
             </div>
 
-            <!-- 3. Scheda Pulizia Vetro & Frequenza -->
-            <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5">
-                <div class="leading-tight">
+            <!-- 3. Scheda Pulizia Vetro -->
+            <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                <div class="leading-tight min-w-[126px]">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Pulizia: ogni 3-4 giorni</span>
-                        <span id="cleanPercentText" class="text-[11px] font-bold text-emerald-300">100%</span>
+                        <span class="text-[10px] uppercase tracking-wider text-emerald-300/90 font-semibold">Pulizia vetro</span>
+                        <span id="cleanPercentText" class="text-xs font-bold text-emerald-300">100%</span>
                     </div>
-                    <div class="w-28 sm:w-32 h-1.5 bg-white/15 rounded-full overflow-hidden mt-1.5">
+                    <div class="w-full h-1.5 bg-white/12 rounded-full overflow-hidden mt-1.5">
                         <div id="cleanBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 rounded-full transition-all duration-300" style="width: 100%"></div>
                     </div>
-                    <div id="cleanHint" class="text-[10px] text-white/60 mt-0.5">Trascina sul vetro per pulire</div>
+                    <div id="cleanHint" class="text-[10px] text-white/60 mt-1">Vetro splendente ✨</div>
                 </div>
             </div>
 
             <!-- 4. Indicatore Ciclo Giorno / Tramonto / Notte + Impostazioni -->
             <div class="flex items-center gap-2">
-                <div id="timeCard" class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5">
+                <div id="timeCard" class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
                     <span id="timeIcon" class="text-lg leading-none">☀️</span>
                     <div class="leading-tight">
                         <div id="timeLabel" class="text-xs font-semibold text-white">Giorno</div>
-                        <div id="clockText" class="text-[11px] text-white/70 font-mono">12:00</div>
+                        <div id="clockText" class="text-[11px] text-white/65 font-mono">12:00</div>
                     </div>
-                    <button id="toggleCyclePreviewBtn" title="Simula Giorno/Notte" class="ml-1 p-1.5 rounded-lg glass-pill hover:bg-white/20 active:scale-95 transition text-xs cursor-pointer">
+                    <button id="toggleCyclePreviewBtn" title="Simula Giorno / Tramonto / Notte" class="ml-1 p-1.5 rounded-lg glass-pill hover:bg-white/20 active:scale-95 transition text-xs cursor-pointer">
                         🌓
                     </button>
                 </div>
 
                 <!-- Pulsante Impostazioni / Crescita -->
                 <button id="openSettingsBtn" title="Impostazioni e Crescita Piante" class="glass-panel rounded-2xl p-2.5 hover:bg-white/15 active:scale-95 transition cursor-pointer flex items-center justify-center">
-                    <svg class="w-5 h-5 text-white/90" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 text-white/90" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                     </svg>
@@ -136,48 +148,48 @@
     </header>
 
     <!-- Notifica Toast Non Invasiva -->
-    <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
+    <div id="toastBox" class="fixed top-24 sm:top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
         <div id="toastText" class="glass-panel px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-white shadow-xl toast-anim"></div>
     </div>
 
     <!-- Pannello Modale Impostazioni & Crescita Reale -->
-    <div id="settingsModal" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="glass-panel rounded-3xl max-w-md w-full p-6 text-white relative border border-white/20">
+    <div id="settingsModal" class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 text-white relative">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-bold flex items-center gap-2">
                     <span>🐠</span>
-                    <span>acquario</span>
+                    <span>Il tuo Acquario</span>
                 </h2>
                 <button id="closeSettingsBtn" class="w-8 h-8 rounded-full glass-pill hover:bg-white/20 flex items-center justify-center text-sm cursor-pointer">✕</button>
             </div>
 
             <!-- Stato Crescita Piante -->
-            <div class="glass-pill rounded-2xl p-4 mb-4">
-                <div class="flex items-center justify-between text-xs text-white/75 mb-1">
-                    <span>Età dell'acquario</span>
-                    <span id="daysElapsedText" class="font-bold text-sky-300">Giorno 1</span>
+            <div class="glass-pill rounded-2xl p-4 mb-4 space-y-2">
+                <div class="flex items-center justify-between text-xs text-white/80">
+                    <span>Attivo da</span>
+                    <span id="daysElapsedText" class="font-bold text-sky-300">1 giorno (Giorno 1)</span>
                 </div>
-                <div class="flex items-center justify-between text-xs text-white/75 mb-1">
+                <div class="flex items-center justify-between text-xs text-white/80">
                     <span>Piante in vasca (max 8 con riproduzione)</span>
                     <span id="plantCountText" class="font-bold text-teal-300">6/8</span>
                 </div>
-                <div class="flex items-center justify-between text-xs text-white/75 mb-2">
+                <div class="flex items-center justify-between text-xs text-white/80">
                     <span>Crescita piante &amp; alghe (28 giorni per maturità)</span>
                     <span id="plantGrowthText" class="font-bold text-emerald-300">8%</span>
                 </div>
-                <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-                    <div id="plantGrowthBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 rounded-full transition-all duration-300" style="width: 8%"></div>
+                <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden pt-0">
+                    <div id="plantGrowthBar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-300 rounded-full transition-all duration-300" style="width: 8%"></div>
                 </div>
-                <div class="mt-3 flex items-center justify-between gap-2">
+                <div class="pt-2">
                     <button id="simulateDayBtn" class="w-full py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-semibold transition cursor-pointer">
-                        🌱 +1 Giorno (Test crescita piante)
+                        🌱 +1 Giorno (Avanza tempo e crescita piante)
                     </button>
                 </div>
             </div>
 
             <!-- Personalizzazione Nomi dei Betta -->
             <div class="space-y-3 mb-5">
-                <div class="text-xs font-semibold uppercase tracking-wider text-white/60">Nomi dei Pesci Betta (toccali in vasca!)</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-white/60">Nomi dei Pesci Betta (toccali in vasca!)</div>
                 <div>
                     <label class="block text-xs text-sky-300 mb-1">Betta Maschio (Blu &amp; Corallo)</label>
                     <input id="maleNameInput" type="text" maxlength="18" placeholder="Es. S" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-sm text-white focus:outline-none focus:border-sky-400">
@@ -189,7 +201,7 @@
             </div>
 
             <div class="flex items-center justify-between gap-3">
-                <button id="resetTankBtn" class="px-3 py-2 rounded-xl text-xs text-rose-300/80 hover:text-rose-200 hover:bg-rose-500/15 transition cursor-pointer">
+                <button id="resetTankBtn" class="px-3 py-2 rounded-xl text-xs text-rose-300/85 hover:text-rose-200 hover:bg-rose-500/15 transition cursor-pointer">
                     Ricomincia da capo
                 </button>
                 <button id="saveSettingsBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-xs font-semibold text-white shadow-lg cursor-pointer">
@@ -201,7 +213,7 @@
 
     <!-- Suggerimento discreto in basso -->
     <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-center px-4 w-full">
-        <span class="inline-block px-3 py-1 rounded-full bg-black/25 backdrop-blur-sm text-[11px] text-white/65">
+        <span class="inline-block px-3.5 py-1 rounded-full bg-slate-950/35 backdrop-blur-md border border-white/10 text-[11px] text-white/75">
             Tocca un pesciolino per salutarlo • Passa il dito o il mouse sul vetro per pulire le alghe
         </span>
     </div>
@@ -209,27 +221,25 @@
     <script>
         /**
          * ACQUARIO VIRTUALE BETTA SPLENDENS
-         * Crescita realistica basata su timestamp reali, ciclo giorno/notte,
-         * pulizia vetro interattiva e pesci Betta procedurali con pinne ampie e fluenti.
+         * Counter giorni attivi, crescita realistica basata su timestamp,
+         * ciclo giorno/notte, profondità fondale e pulizia vetro con scia.
          */
 
         const STORAGE_KEY = 'betta_aquarium_state_v2';
-        const FULL_GROWTH_DAYS = 28; // Giorni reali per crescita massima delle piante
+        const FULL_GROWTH_DAYS = 28;
 
-        // Stato persistente dell'acquario
         let state = {
             createdAt: Date.now(),
             simulatedDays: 0,
             maleName: 'S',
             femaleName: 'G',
             lastCleanedAt: Date.now(),
-            cleanliness: 100, // 0 - 100
+            cleanliness: 100,
             feedsToday: 0,
             lastFeedDate: new Date().toDateString(),
-            overrideTimeMode: null // null = reale, oppure 'day', 'sunset', 'night'
+            overrideTimeMode: null
         };
 
-        // Caricamento stato salvato
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -243,7 +253,6 @@
                 console.warn('Impossibile leggere localStorage:', e);
             }
 
-            // Controlla se è cambiato il giorno solare per azzerare i pasti giornalieri
             const todayStr = new Date().toDateString();
             if (state.lastFeedDate !== todayStr) {
                 state.feedsToday = 0;
@@ -251,7 +260,6 @@
                 saveState();
             }
 
-            // Calcola sporcizia accumulata in base ai giorni reali passati dall'ultima pulizia
             updateAlgaeAccumulation();
         }
 
@@ -263,21 +271,22 @@
             }
         }
 
-        // Calcola i giorni totali trascorsi (reali + eventuali giorni simulati per test)
         function getElapsedDays() {
             const msPerDay = 1000 * 60 * 60 * 24;
             const realDays = Math.max(0, (Date.now() - state.createdAt) / msPerDay);
             return realDays + (state.simulatedDays || 0);
         }
 
-        // Fattore di crescita piante da 0.08 (germoglio iniziale) a 1.0 (pianta matura a 28 giorni)
+        function getActiveDayNumber() {
+            return Math.floor(getElapsedDays()) + 1;
+        }
+
         function getPlantGrowthFactor() {
             const days = getElapsedDays();
             const progress = Math.min(1, days / FULL_GROWTH_DAYS);
             return 0.08 + progress * 0.92;
         }
 
-        // Accumulo graduale di alghe sul vetro (circa 25% al giorno -> pulizia consigliata ogni 3-4 giorni)
         function updateAlgaeAccumulation() {
             const msPerDay = 1000 * 60 * 60 * 24;
             const daysSinceClean = Math.max(0, (Date.now() - state.lastCleanedAt) / msPerDay);
@@ -286,7 +295,6 @@
             state.cleanliness = Math.max(10, Math.min(100, Math.round(100 - loss)));
         }
 
-        // Toast notification helper
         let toastTimeout = null;
         function showToast(msg) {
             const box = document.getElementById('toastBox');
@@ -319,7 +327,6 @@
         }
         window.addEventListener('resize', resizeCanvas);
 
-        // Elementi dell'ambiente (piante, coralli, ciottoli, conchiglie, bolle, cibo, macchie vetro)
         let plants = [];
         let corals = [];
         let pebbles = [];
@@ -328,6 +335,7 @@
         let foodParticles = [];
         let glassAlgaeSpots = [];
         let dustParticles = [];
+        let cleanTrails = []; // Scia luminosa quando si pulisce il vetro
 
         function getSandY(x) {
             const base = height - Math.max(58, height * 0.11);
@@ -335,7 +343,6 @@
         }
 
         function initEnvironmentElements() {
-            // 6 piante base (più fino a 2 nuove alghe Marimo riprodotte = max 8 piante totali)
             plants = [
                 { type: 'vallisneria', xRatio: 0.08, maxH: height * 0.56, blades: 7, color1: '#15803d', color2: '#4ade80', phase: 0.2, spawnDay: 0 },
                 { type: 'marimo', xRatio: 0.25, maxR: 32, color1: '#14532d', color2: '#22c55e', phase: 1.1, spawnDay: 0 },
@@ -343,19 +350,16 @@
                 { type: 'anubias', xRatio: 0.63, maxH: height * 0.32, leaves: 8, color1: '#047857', color2: '#6ee7b7', phase: 3.4, spawnDay: 0 },
                 { type: 'marimo', xRatio: 0.72, maxR: 28, color1: '#166534', color2: '#4ade80', phase: 3.0, spawnDay: 0 },
                 { type: 'vallisneria', xRatio: 0.91, maxH: height * 0.60, blades: 8, color1: '#047857', color2: '#6ee7b7', phase: 4.1, spawnDay: 0 },
-                // Nuove palline di alga Marimo che nascono dalla riproduzione delle due madri (limite totale: 8 piante)
                 { type: 'marimo', xRatio: 0.31, maxR: 22, color1: '#15803d', color2: '#4ade80', phase: 1.8, spawnDay: 7 },
                 { type: 'marimo', xRatio: 0.67, maxR: 20, color1: '#14532d', color2: '#86efac', phase: 3.7, spawnDay: 14 }
             ];
 
-            // 3 coralli realistici
             corals = [
                 { type: 'gorgonian', xRatio: 0.16, scale: 1.05, cBase: '#be185d', cMid: '#ec4899', cTip: '#fbcfe8', phase: 0.5 },
                 { type: 'brain', xRatio: 0.56, scale: 1.0, cBase: '#581c87', cMid: '#9333ea', cTip: '#e9d5ff', phase: 1.7 },
                 { type: 'acropora', xRatio: 0.83, scale: 1.12, cBase: '#c2410c', cMid: '#fb7185', cTip: '#ffe4e6', phase: 2.9 }
             ];
 
-            // Ciottoli e sassi 3D sul fondale
             pebbles = [];
             const pebbleCount = Math.max(18, Math.floor(width / 55));
             for (let i = 0; i < pebbleCount; i++) {
@@ -371,7 +375,6 @@
                 });
             }
 
-            // Conchiglie decorative sul fondale
             shells = [
                 { type: 'scallop', xRatio: 0.14, offsetY: 16, size: 17, rot: -0.22, c1: '#fde68a', c2: '#f59e0b' },
                 { type: 'spiral', xRatio: 0.36, offsetY: 20, size: 19, rot: 0.18, c1: '#fbcfe8', c2: '#db2777' },
@@ -379,13 +382,12 @@
                 { type: 'spiral', xRatio: 0.86, offsetY: 22, size: 16, rot: -0.15, c1: '#e0e7ff', c2: '#6366f1' }
             ];
 
-            // Pulviscolo luminoso sospeso nell'acqua cristallina
             dustParticles = [];
-            for (let i = 0; i < 32; i++) {
+            for (let i = 0; i < 36; i++) {
                 dustParticles.push({
                     x: Math.random() * width,
                     y: 70 + Math.random() * (height - 130),
-                    r: 0.8 + Math.random() * 1.4,
+                    r: 0.8 + Math.random() * 1.5,
                     vx: (Math.random() - 0.5) * 0.15,
                     vy: (Math.random() - 0.5) * 0.1,
                     alpha: 0.25 + Math.random() * 0.45
@@ -412,7 +414,6 @@
             }
         }
 
-        // Definizione dei 2 Pesci Betta (Maschio S e Femmina G) con pinne ampie e fluenti
         const bettas = [
             {
                 id: 'male',
@@ -421,6 +422,7 @@
                 y: height * 0.42,
                 vx: 0.8,
                 vy: 0.1,
+                pitch: 0,
                 targetX: width * 0.65,
                 targetY: height * 0.38,
                 facing: 1,
@@ -445,6 +447,7 @@
                 y: height * 0.55,
                 vx: -0.7,
                 vy: -0.05,
+                pitch: 0,
                 targetX: width * 0.3,
                 targetY: height * 0.52,
                 facing: -1,
@@ -487,13 +490,13 @@
 
             if (mode === 'day') {
                 iconEl.textContent = '☀️';
-                labelEl.textContent = state.overrideTimeMode ? 'Giorno (Anteprima)' : 'Giorno';
+                labelEl.textContent = state.overrideTimeMode ? 'Giorno (Test)' : 'Giorno';
             } else if (mode === 'sunset') {
                 iconEl.textContent = '🌅';
-                labelEl.textContent = state.overrideTimeMode ? 'Tramonto (Anteprima)' : 'Tramonto';
+                labelEl.textContent = state.overrideTimeMode ? 'Tramonto (Test)' : 'Tramonto';
             } else {
                 iconEl.textContent = '🌙';
-                labelEl.textContent = state.overrideTimeMode ? 'Notte (Anteprima)' : 'Notte';
+                labelEl.textContent = state.overrideTimeMode ? 'Notte (Test)' : 'Notte';
             }
         }
 
@@ -501,7 +504,7 @@
         // FUNZIONI DI DISEGNO REALISTICHE
         // ==========================================
 
-        // 1. Acqua Cristallina, Superficie Increspata e Raggi di Luce
+        // 1. Acqua Cristallina, Superficie Increspata, Raggi di Luce e Profondità
         function drawWaterBackground(mode, time) {
             const grad = ctx.createLinearGradient(0, 0, 0, height);
             if (mode === 'day') {
@@ -552,6 +555,26 @@
             }
             ctx.restore();
 
+            // Silhouette soffuse di rocce e vegetazione lontana sullo sfondo (profondità ottica)
+            ctx.save();
+            ctx.fillStyle = mode === 'night'
+                ? 'rgba(6, 19, 38, 0.42)'
+                : mode === 'sunset'
+                    ? 'rgba(12, 74, 110, 0.24)'
+                    : 'rgba(7, 89, 133, 0.22)';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            for (let x = 0; x <= width; x += 24) {
+                const bgHill = height * 0.76
+                    + Math.sin(x * 0.004 + 0.8) * 32
+                    + Math.cos(x * 0.011) * 14;
+                ctx.lineTo(x, bgHill);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
             // Superficie dell'acqua ondulata e luminosa in alto
             const surfY = 58;
             ctx.save();
@@ -570,7 +593,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Linea brillante del menisco d'acqua
             ctx.strokeStyle = mode === 'night' ? 'rgba(147, 197, 253, 0.3)' : 'rgba(255, 255, 255, 0.55)';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
@@ -624,10 +646,9 @@
             ctx.fillStyle = sandGrad;
             ctx.fill();
 
-            // Riflessi caustici (onde di luce rifratte dall'acqua sulla sabbia)
             if (mode !== 'night') {
                 ctx.save();
-                ctx.clip(); // Disegna solo dentro la sabbia
+                ctx.clip();
                 ctx.strokeStyle = mode === 'day' ? 'rgba(255, 255, 255, 0.28)' : 'rgba(254, 243, 199, 0.2)';
                 ctx.lineWidth = 2;
                 for (let row = 0; row < 3; row++) {
@@ -642,13 +663,11 @@
                 ctx.restore();
             }
 
-            // Ciottoli 3D
             for (const p of pebbles) {
                 ctx.save();
                 ctx.translate(p.x, p.y);
                 ctx.rotate(p.rot);
 
-                // Ombra sotto il sasso
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
                 ctx.beginPath();
                 ctx.ellipse(1, 3, p.rx * 1.05, p.ry * 0.85, 0, 0, Math.PI * 2);
@@ -674,7 +693,6 @@
                 ctx.restore();
             }
 
-            // Conchiglie decorative sul fondale
             for (const sh of shells) {
                 const sx = width * sh.xRatio;
                 const sy = getSandY(sx) + sh.offsetY;
@@ -683,14 +701,12 @@
                 ctx.rotate(sh.rot);
                 if (mode === 'night') ctx.filter = 'brightness(0.55)';
 
-                // Ombra sotto la conchiglia
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
                 ctx.beginPath();
                 ctx.ellipse(0, 4, sh.size * 0.95, sh.size * 0.38, 0, 0, Math.PI * 2);
                 ctx.fill();
 
                 if (sh.type === 'scallop') {
-                    // Conchiglia capasanta a ventaglio rigata
                     const sGrad = ctx.createRadialGradient(0, 2, 2, 0, -sh.size * 0.4, sh.size);
                     sGrad.addColorStop(0, sh.c2);
                     sGrad.addColorStop(0.5, sh.c1);
@@ -705,7 +721,6 @@
                     ctx.closePath();
                     ctx.fill();
 
-                    // Scanalature a raggiera
                     ctx.strokeStyle = 'rgba(120, 53, 15, 0.28)';
                     ctx.lineWidth = 1;
                     for (let r = -3; r <= 3; r++) {
@@ -716,19 +731,16 @@
                         ctx.stroke();
                     }
                 } else {
-                    // Conchiglia a spirale conica (tipo buccino/turritella)
                     const spGrad = ctx.createLinearGradient(-sh.size, 0, sh.size, 0);
                     spGrad.addColorStop(0, sh.c1);
                     spGrad.addColorStop(0.6, sh.c2);
                     spGrad.addColorStop(1, '#4c1d95');
                     ctx.fillStyle = spGrad;
 
-                    // Spira principale
                     ctx.beginPath();
                     ctx.ellipse(-2, 0, sh.size * 0.65, sh.size * 0.45, 0, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // Punta a chiocciola
                     ctx.beginPath();
                     ctx.moveTo(sh.size * 0.3, -sh.size * 0.35);
                     ctx.lineTo(sh.size * 1.15, 0);
@@ -736,7 +748,6 @@
                     ctx.closePath();
                     ctx.fill();
 
-                    // Linee della spirale
                     ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
                     ctx.lineWidth = 1.2;
                     ctx.beginPath();
@@ -751,18 +762,17 @@
             }
         }
 
-        // 3. Le 2 Casette (Anfora a sinistra + Casetta Grigio Chiaro con Tetto Marrone a destra)
-        function drawHouses(mode, time) {
+        // 3. Le 2 Casette
+        function drawHouses(mode) {
             const isNight = mode === 'night' || mode === 'sunset';
 
-            // --- CASETTA 1: Anfora in terracotta a sinistra ---
+            // Anfora in terracotta a sinistra
             const h1x = width * 0.19;
             const h1y = getSandY(h1x) + 6;
             ctx.save();
             ctx.translate(h1x, h1y);
             ctx.rotate(-0.18);
 
-            // Ombra anfora
             ctx.fillStyle = 'rgba(0,0,0,0.28)';
             ctx.beginPath();
             ctx.ellipse(2, 4, 44, 12, 0, 0, Math.PI * 2);
@@ -778,24 +788,20 @@
             ctx.ellipse(0, -16, 38, 25, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Fasce decorative sull'anfora
             ctx.strokeStyle = isNight ? 'rgba(253, 186, 116, 0.2)' : 'rgba(254, 215, 170, 0.45)';
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(0, -16, 28, -0.8, 0.8);
             ctx.stroke();
 
-            // Collo dell'anfora
             ctx.fillStyle = isNight ? '#5c1d0c' : '#b45309';
             ctx.fillRect(26, -26, 18, 20);
 
-            // Apertura buia dove entrano i pesci
             ctx.fillStyle = '#090d16';
             ctx.beginPath();
             ctx.ellipse(44, -16, 6, 12, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Luce calda interna di sera/notte
             if (isNight) {
                 const glow = ctx.createRadialGradient(38, -16, 1, 38, -16, 26);
                 glow.addColorStop(0, 'rgba(251, 191, 36, 0.78)');
@@ -807,19 +813,17 @@
             }
             ctx.restore();
 
-            // --- CASETTA 2: Casetta Grigio Chiaro con Tetto Marrone ---
+            // Casetta Grigio Chiaro con Tetto Marrone a destra
             const h2x = width * 0.77;
             const h2y = getSandY(h2x) + 5;
             ctx.save();
             ctx.translate(h2x, h2y);
 
-            // Ombra a terra
             ctx.fillStyle = 'rgba(0,0,0,0.28)';
             ctx.beginPath();
             ctx.ellipse(0, 3, 46, 10, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Pareti in pietra grigio chiaro con sfumatura 3D
             const houseGrad = ctx.createLinearGradient(-34, -52, 34, 0);
             houseGrad.addColorStop(0, isNight ? '#cbd5e1' : '#f8fafc');
             houseGrad.addColorStop(0.65, isNight ? '#94a3b8' : '#e2e8f0');
@@ -829,20 +833,17 @@
             ctx.roundRect(-34, -52, 68, 52, [6, 6, 3, 3]);
             ctx.fill();
 
-            // Pietre angolari / dettagli muratura
             ctx.fillStyle = isNight ? 'rgba(71, 85, 105, 0.35)' : 'rgba(148, 163, 184, 0.35)';
             ctx.fillRect(-34, -44, 8, 6);
             ctx.fillRect(-34, -28, 10, 6);
             ctx.fillRect(26, -38, 8, 6);
             ctx.fillRect(24, -20, 10, 6);
 
-            // Comignolo in pietra
             ctx.fillStyle = isNight ? '#64748b' : '#cbd5e1';
             ctx.fillRect(14, -76, 11, 20);
             ctx.fillStyle = isNight ? '#451a03' : '#78350f';
             ctx.fillRect(12, -78, 15, 4);
 
-            // Tetto spiovente marrone caldo con sfumatura
             const roofGrad = ctx.createLinearGradient(0, -82, 0, -48);
             roofGrad.addColorStop(0, isNight ? '#78350f' : '#a16207');
             roofGrad.addColorStop(0.5, isNight ? '#5c280a' : '#854d0e');
@@ -855,7 +856,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Bordo inferiore del tetto marrone
             ctx.strokeStyle = isNight ? '#451a03' : '#78350f';
             ctx.lineWidth = 3;
             ctx.beginPath();
@@ -864,7 +864,6 @@
             ctx.lineTo(43, -48);
             ctx.stroke();
 
-            // Porta ad arco
             ctx.fillStyle = '#0f172a';
             ctx.beginPath();
             ctx.arc(-10, -18, 10, Math.PI, 0);
@@ -873,7 +872,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Finestra rotonda con davanzale e lucina calda
             ctx.fillStyle = isNight ? '#fef08a' : '#38bdf8';
             ctx.beginPath();
             ctx.arc(15, -28, 8.5, 0, Math.PI * 2);
@@ -882,7 +880,6 @@
             ctx.lineWidth = 2;
             ctx.stroke();
 
-            // Crociere della finestra
             ctx.beginPath();
             ctx.moveTo(15, -36.5);
             ctx.lineTo(15, -19.5);
@@ -903,7 +900,7 @@
             ctx.restore();
         }
 
-        // 4. Coralli Realistici con Sfumature Organiche, Ombre e Polipi
+        // 4. Coralli Realistici
         function drawCorals(mode, time) {
             const isNight = mode === 'night';
 
@@ -915,17 +912,14 @@
                 ctx.scale(c.scale, c.scale);
                 if (isNight) ctx.filter = 'brightness(0.68)';
 
-                // Ombra alla base del corallo
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
                 ctx.beginPath();
                 ctx.ellipse(0, 3, 44, 10, 0, 0, Math.PI * 2);
                 ctx.fill();
 
                 if (c.type === 'gorgonian') {
-                    // Gorgonia a ventaglio con rami organici e polipi luminosi
                     const sway = Math.sin(time * 0.9 + c.phase) * 3.5;
 
-                    // Base rocciosa di ancoraggio
                     ctx.fillStyle = '#475569';
                     ctx.beginPath();
                     ctx.ellipse(0, 0, 16, 7, 0, Math.PI, 0);
@@ -955,7 +949,6 @@
                         ctx.quadraticCurveTo(b.cx, b.cy, b.x2, b.y2);
                         ctx.stroke();
 
-                        // Polipi chiari lungo i rami
                         ctx.fillStyle = c.cTip;
                         for (let t = 0.35; t <= 1.0; t += 0.22) {
                             const px = (1 - t) * (1 - t) * b.x1 + 2 * (1 - t) * t * b.cx + t * t * b.x2;
@@ -968,7 +961,6 @@
                     }
 
                 } else if (c.type === 'brain') {
-                    // Corallo Cervello (Diploria) con cupola 3D e solchi labirintici
                     const domeGrad = ctx.createRadialGradient(-10, -24, 4, 0, -14, 40);
                     domeGrad.addColorStop(0, c.cTip);
                     domeGrad.addColorStop(0.55, c.cMid);
@@ -980,7 +972,6 @@
                     ctx.bezierCurveTo(36, 5, -36, 5, -34, -2);
                     ctx.fill();
 
-                    // Solchi sinuosi
                     ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
                     ctx.lineWidth = 2.2;
                     ctx.lineCap = 'round';
@@ -1000,7 +991,6 @@
                     }
 
                 } else if (c.type === 'acropora') {
-                    // Corallo Acropora ramificato con coralliti tubolari e punte chiare
                     const sway = Math.sin(time * 0.8 + c.phase) * 2.5;
                     const stalks = [
                         { x: -24, h: 42, lean: -14 + sway, w: 9 },
@@ -1010,7 +1000,6 @@
                         { x: 28, h: 34, lean: 20 + sway, w: 8 }
                     ];
 
-                    // Base calcarea
                     ctx.fillStyle = c.cBase;
                     ctx.beginPath();
                     ctx.ellipse(2, -2, 30, 10, 0, Math.PI, 0);
@@ -1033,7 +1022,6 @@
                         ctx.quadraticCurveTo(s.x + s.lean * 0.35, -s.h * 0.5, topX, topY);
                         ctx.stroke();
 
-                        // Rametto laterale
                         const subX = s.x + s.lean * 0.55 + (s.lean >= 0 ? 11 : -11);
                         const subY = -s.h * 0.68;
                         ctx.lineWidth = s.w * 0.68;
@@ -1042,7 +1030,6 @@
                         ctx.lineTo(subX, subY);
                         ctx.stroke();
 
-                        // Punte chiare
                         ctx.fillStyle = '#fff1f2';
                         ctx.beginPath();
                         ctx.arc(topX, topY, s.w * 0.36, 0, Math.PI * 2);
@@ -1055,16 +1042,14 @@
             }
         }
 
-        // 5. Piante e Alghe a Crescita Realistica (con riproduzione Marimo fino a max 8 piante totali)
+        // 5. Piante e Alghe a Crescita Realistica
         function drawPlants(mode, time) {
             const elapsedDays = getElapsedDays();
             const isNight = mode === 'night';
 
             for (const p of plants) {
-                // Se è una pianta figlia nata da riproduzione, appare solo dopo il suo giorno di nascita
                 if (p.spawnDay > 0 && elapsedDays < p.spawnDay) continue;
 
-                // Crescita individuale: parte dal giorno in cui la pianta (o il germoglio figlio) è nata
                 const plantAgeDays = Math.max(0, elapsedDays - (p.spawnDay || 0));
                 const growth = 0.08 + Math.min(1, plantAgeDays / FULL_GROWTH_DAYS) * 0.92;
 
@@ -1075,7 +1060,6 @@
                 if (isNight) ctx.filter = 'brightness(0.65)';
 
                 if (p.type === 'vallisneria') {
-                    // Pianta a nastro alto (cresce fino alla superficie in 28 giorni)
                     const currentH = p.maxH * growth;
                     for (let b = 0; b < p.blades; b++) {
                         const offsetAngle = (b - (p.blades - 1) / 2) * 0.13;
@@ -1104,7 +1088,6 @@
                         ctx.closePath();
                         ctx.fill();
 
-                        // Nervatura centrale chiara
                         ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
                         ctx.lineWidth = 1;
                         ctx.beginPath();
@@ -1118,11 +1101,9 @@
                         ctx.stroke();
                     }
                 } else if (p.type === 'marimo') {
-                    // Palla di alga Marimo vellutata che si infoltisce col tempo
                     const r = p.maxR * (0.35 + growth * 0.65);
                     const pulse = Math.sin(time * 1.4 + p.phase) * 1.2;
 
-                    // Ombra
                     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
                     ctx.beginPath();
                     ctx.ellipse(0, 2, r * 1.1, r * 0.4, 0, 0, Math.PI * 2);
@@ -1137,7 +1118,6 @@
                     ctx.arc(0, -r * 0.55, r + pulse, 0, Math.PI * 2);
                     ctx.fill();
 
-                    // Ciuffetti morbidi
                     ctx.strokeStyle = p.color2;
                     ctx.lineWidth = 1.4;
                     for (let a = 0; a < Math.PI * 2; a += 0.38) {
@@ -1151,7 +1131,6 @@
                         ctx.stroke();
                     }
                 } else if (p.type === 'anubias') {
-                    // Pianta a foglie larghe e nervate
                     const stemH = p.maxH * growth;
                     const visibleLeaves = Math.max(2, Math.round(p.leaves * growth));
                     for (let l = 0; l < visibleLeaves; l++) {
@@ -1161,7 +1140,6 @@
                         const ly = -stemH * ratio;
                         const leafSize = (13 + ratio * 15) * (0.45 + growth * 0.55);
 
-                        // Stelo
                         ctx.strokeStyle = p.color1;
                         ctx.lineWidth = 2.8;
                         ctx.beginPath();
@@ -1169,7 +1147,6 @@
                         ctx.quadraticCurveTo(lx * 0.3, ly * 0.5, lx, ly);
                         ctx.stroke();
 
-                        // Foglia con sfumatura e nervatura
                         ctx.save();
                         ctx.translate(lx, ly);
                         ctx.rotate(side * 0.42);
@@ -1195,14 +1172,13 @@
             }
         }
 
-        // 6. Disegno dei Pesci Betta con Pinne Ampie, Traslucide e Ondulate
+        // 6. Disegno dei Pesci Betta con Inclinazione Fluida
         function drawBettaFish(fish, time) {
             ctx.save();
             ctx.translate(fish.x, fish.y);
 
             const name = fish.id === 'male' ? state.maleName : state.femaleName;
 
-            // Nuvoletta nome con cuoricino quando toccato
             if (fish.greetTimer > 0) {
                 fish.greetTimer -= 0.016;
                 const alpha = Math.min(1, fish.greetTimer * 2);
@@ -1228,15 +1204,16 @@
                 ctx.restore();
             }
 
-            // Orienta il pesce verso la direzione di nuoto
+            // Orienta e inclina dolcemente il Betta verso la traiettoria verticale
             ctx.scale(fish.facing * fish.scale, fish.scale);
+            ctx.rotate(fish.pitch);
 
             const wave1 = Math.sin(time * 5.2 + fish.finPhase);
             const wave2 = Math.cos(time * 3.8 + fish.finPhase);
             const tailLen = fish.isMale ? 56 : 34;
             const tailSpread = fish.isMale ? 38 : 22;
 
-            // 1. PINNA CAUDALE (Coda a velo ampia, traslucida e venata)
+            // Pinna caudale
             const tailGrad = ctx.createLinearGradient(-12, 0, -12 - tailLen, 0);
             tailGrad.addColorStop(0, fish.colors.finBase);
             tailGrad.addColorStop(0.55, fish.colors.finMid);
@@ -1264,12 +1241,11 @@
             ctx.closePath();
             ctx.fill();
 
-            // Raggi / venature delicate della coda
             ctx.strokeStyle = fish.colors.finVein;
             ctx.lineWidth = 1;
             const raySteps = fish.isMale ? 9 : 6;
             for (let r = 0; r <= raySteps; r++) {
-                const t = (r / raySteps) * 2 - 1; // da -1 a 1
+                const t = (r / raySteps) * 2 - 1;
                 const endX = -14 - tailLen * (0.92 - Math.abs(t) * 0.12);
                 const endY = t * tailSpread * 0.82 + wave1 * 8;
                 ctx.beginPath();
@@ -1279,7 +1255,7 @@
             }
             ctx.restore();
 
-            // 2. PINNA DORSALE (Superiore ampia e fluente)
+            // Pinna dorsale
             const dorsalH = fish.isMale ? 32 : 18;
             const dorsalGrad = ctx.createLinearGradient(0, -6, -24, -6 - dorsalH);
             dorsalGrad.addColorStop(0, fish.colors.finBase);
@@ -1300,7 +1276,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Venature dorsali
             ctx.strokeStyle = fish.colors.finVein;
             ctx.lineWidth = 0.9;
             for (let v = 0; v < 4; v++) {
@@ -1311,7 +1286,7 @@
             }
             ctx.restore();
 
-            // 3. PINNA ANALE (Inferiore lunga e ondulata)
+            // Pinna anale
             const analH = fish.isMale ? 30 : 16;
             const analGrad = ctx.createLinearGradient(4, 6, -26, 6 + analH);
             analGrad.addColorStop(0, fish.colors.finBase);
@@ -1332,7 +1307,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Venature pinna anale
             ctx.strokeStyle = fish.colors.finVein;
             ctx.lineWidth = 0.9;
             for (let v = 0; v < 5; v++) {
@@ -1343,7 +1317,7 @@
             }
             ctx.restore();
 
-            // 4. PINNE VENTRALI (I tipici "baffi" lunghi e sottili del Betta)
+            // Pinne ventrali
             ctx.strokeStyle = fish.colors.finTip;
             ctx.lineWidth = fish.isMale ? 2.6 : 1.8;
             ctx.lineCap = 'round';
@@ -1352,7 +1326,7 @@
             ctx.quadraticCurveTo(6, 18, -2 + wave1 * 4, fish.isMale ? 28 : 17);
             ctx.stroke();
 
-            // 5. CORPO DEL BETTA (Affusolato con squame iridescenti)
+            // Corpo del Betta
             const bodyGrad = ctx.createLinearGradient(-16, -9, 20, 9);
             bodyGrad.addColorStop(0, fish.colors.bodyDark);
             bodyGrad.addColorStop(0.45, fish.colors.bodyMain);
@@ -1367,14 +1341,13 @@
             ctx.closePath();
             ctx.fill();
 
-            // Riflesso iridescente sul dorso e opercolo branchiale
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.arc(9, 0, 5.5, -1.1, 1.1);
             ctx.stroke();
 
-            // 6. PINNA PETTORALE LATERALE (Trasparente che batte)
+            // Pinna pettorale
             ctx.save();
             ctx.translate(6, 2);
             ctx.rotate(wave1 * 0.38);
@@ -1384,7 +1357,7 @@
             ctx.fill();
             ctx.restore();
 
-            // 7. OCCHIO ESPRESSIVO
+            // Occhio
             ctx.fillStyle = '#090d16';
             ctx.beginPath();
             ctx.arc(14.5, -2.2, 2.7, 0, Math.PI * 2);
@@ -1401,9 +1374,8 @@
             ctx.restore();
         }
 
-        // 7. Granuli di Cibo, Bollicine e Alghe sul Vetro
+        // 7. Granuli di Cibo, Bollicine e Scia Pulizia Vetro
         function drawFoodAndBubbles() {
-            // Granuli di cibo che scendono lentamente
             for (let i = foodParticles.length - 1; i >= 0; i--) {
                 const f = foodParticles[i];
                 f.y += f.vy;
@@ -1423,7 +1395,6 @@
                 }
             }
 
-            // Bollicine d'aria trasparenti che salgono
             for (let i = bubbles.length - 1; i >= 0; i--) {
                 const b = bubbles[i];
                 b.y -= b.vy;
@@ -1437,7 +1408,6 @@
                 ctx.fill();
                 ctx.stroke();
 
-                // Riflesso sulla bollicina
                 ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
                 ctx.beginPath();
                 ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.25, 0, Math.PI * 2);
@@ -1447,10 +1417,26 @@
                     bubbles.splice(i, 1);
                 }
             }
+
+            // Scia luminosa di pulizia sul vetro
+            for (let i = cleanTrails.length - 1; i >= 0; i--) {
+                const t = cleanTrails[i];
+                t.life -= 0.03;
+                if (t.life <= 0) {
+                    cleanTrails.splice(i, 1);
+                    continue;
+                }
+                const g = ctx.createRadialGradient(t.x, t.y, 2, t.x, t.y, 28);
+                g.addColorStop(0, `rgba(255, 255, 255, ${0.22 * t.life})`);
+                g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, 28, 0, Math.PI * 2);
+                ctx.fill();
+            }
         }
 
         function drawGlassAlgaeAndReflections() {
-            // Eventuali macchioline di alghe sul vetro
             for (const spot of glassAlgaeSpots) {
                 const grad = ctx.createRadialGradient(spot.x, spot.y, 2, spot.x, spot.y, spot.r);
                 grad.addColorStop(0, `rgba(74, 222, 128, ${spot.alpha})`);
@@ -1461,7 +1447,6 @@
                 ctx.fill();
             }
 
-            // Leggero riflesso diagonale sul vetro frontale dell'acquario
             const glassGrad = ctx.createLinearGradient(0, 0, width * 0.45, height * 0.65);
             glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
             glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.015)');
@@ -1471,11 +1456,10 @@
         }
 
         // ==========================================
-        // AGGIORNAMENTO MOVIMENTO PESCI (IA DOLCE)
+        // AGGIORNAMENTO MOVIMENTO PESCI
         // ==========================================
         function updateBettas(time) {
             for (const fish of bettas) {
-                // Se c'è cibo in acqua, puntano al granulo più vicino
                 if (foodParticles.length > 0) {
                     let nearest = foodParticles[0];
                     let minDist = Infinity;
@@ -1489,12 +1473,10 @@
                     fish.targetX = nearest.x;
                     fish.targetY = nearest.y;
 
-                    // Se arriva vicino al granulo, lo mangia!
                     if (minDist < 22) {
                         const idx = foodParticles.indexOf(nearest);
                         if (idx !== -1) {
                             foodParticles.splice(idx, 1);
-                            // Fa una bollicina di felicità
                             bubbles.push({
                                 x: fish.x + fish.facing * 18,
                                 y: fish.y - 6,
@@ -1505,7 +1487,6 @@
                         }
                     }
                 } else {
-                    // Nuoto esplorativo lento e rilassato
                     const distToTarget = Math.hypot(fish.targetX - fish.x, fish.targetY - fish.y);
                     if (distToTarget < 35 || Math.random() < 0.004) {
                         fish.targetX = 80 + Math.random() * (width - 160);
@@ -1531,7 +1512,10 @@
                     fish.facing = fish.vx >= 0 ? 1 : -1;
                 }
 
-                // Ogni tanto un Betta rilascia una bollicina
+                // Inclinazione verticale dolce (pitch) coerente con l'orientamento orizzontale
+                const targetPitch = Math.max(-0.34, Math.min(0.34, Math.atan2(fish.vy, Math.abs(fish.vx) + 0.35)));
+                fish.pitch += (targetPitch - fish.pitch) * 0.06;
+
                 if (Math.random() < 0.004) {
                     bubbles.push({
                         x: fish.x + fish.facing * 18,
@@ -1545,21 +1529,19 @@
         }
 
         // ==========================================
-        // INTERAZIONI UTENTE (TOCCO PESCI + PULIZIA VETRO)
+        // INTERAZIONI UTENTE
         // ==========================================
         let isPointerDown = false;
 
         function handlePointerDown(clientX, clientY) {
             isPointerDown = true;
 
-            // Controlla se l'utente ha toccato uno dei due pesciolini
             let touchedFish = false;
             for (const fish of bettas) {
                 const dist = Math.hypot(clientX - fish.x, clientY - fish.y);
                 if (dist < 52) {
                     fish.greetTimer = 2.6;
                     touchedFish = true;
-                    // Bollicine di saluto
                     for (let i = 0; i < 3; i++) {
                         bubbles.push({
                             x: fish.x + (Math.random() - 0.5) * 18,
@@ -1572,7 +1554,6 @@
                 }
             }
 
-            // Se non ha toccato un pesce, attira dolcemente i pesci verso il dito/cursore
             if (!touchedFish && clientY > 75 && clientY < height - 60) {
                 bettas[0].targetX = clientX - 24;
                 bettas[0].targetY = clientY - 10;
@@ -1585,6 +1566,9 @@
 
         function cleanGlassAt(x, y) {
             if (glassAlgaeSpots.length === 0 && state.cleanliness >= 100) return;
+
+            cleanTrails.push({ x, y, life: 1 });
+            if (cleanTrails.length > 24) cleanTrails.shift();
 
             let cleanedAny = false;
             for (let i = glassAlgaeSpots.length - 1; i >= 0; i--) {
@@ -1631,12 +1615,26 @@
         // CONTROLLI HEADER E IMPOSTAZIONI
         // ==========================================
         function updateHeaderStatsUI() {
-            // Cibo
+            // Counter giorni di attività nell'header
+            const dayNum = getActiveDayNumber();
+            document.getElementById('headerDaysText').textContent = `Giorno ${dayNum}`;
+            document.getElementById('headerFishNames').textContent = `${state.maleName} & ${state.femaleName}`;
+            document.getElementById('headerActiveSubtext').textContent =
+                dayNum === 1 ? 'Attivo da 1 giorno' : `Attivo da ${dayNum} giorni`;
+
+            // Cibo e pallini visivi
             const feedBadge = document.getElementById('feedCountBadge');
-            feedBadge.textContent = `${state.feedsToday}/2`;
+            feedBadge.textContent = `${state.feedsToday}/2 oggi`;
             feedBadge.className = state.feedsToday >= 2
-                ? 'font-bold text-emerald-300'
-                : 'font-bold text-amber-300';
+                ? 'text-xs font-semibold text-emerald-300'
+                : 'text-xs font-semibold text-amber-300';
+
+            const dots = document.getElementById('feedDots').children;
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = i < state.feedsToday
+                    ? 'w-2 h-2 rounded-full bg-amber-400 shadow-sm shadow-amber-300/60 transition-colors'
+                    : 'w-2 h-2 rounded-full bg-white/20 transition-colors';
+            }
 
             // Pulizia
             const cleanPct = Math.round(state.cleanliness);
@@ -1658,11 +1656,12 @@
         }
 
         function updateSettingsModalUI() {
-            const days = Math.floor(getElapsedDays()) + 1;
+            const days = getActiveDayNumber();
             const elapsedDays = getElapsedDays();
             const activePlantsCount = plants.filter(p => !p.spawnDay || elapsedDays >= p.spawnDay).length;
             const growthPct = Math.round(getPlantGrowthFactor() * 100);
-            document.getElementById('daysElapsedText').textContent = `Giorno ${days}`;
+            document.getElementById('daysElapsedText').textContent =
+                days === 1 ? '1 giorno (Giorno 1)' : `${days} giorni (Giorno ${days})`;
             document.getElementById('plantCountText').textContent = `${activePlantsCount}/8`;
             document.getElementById('plantGrowthText').textContent = `${growthPct}%`;
             document.getElementById('plantGrowthBar').style.width = `${growthPct}%`;
@@ -1670,7 +1669,6 @@
             document.getElementById('femaleNameInput').value = state.femaleName;
         }
 
-        // Bottone Dai Cibo
         document.getElementById('feedBtn').addEventListener('click', () => {
             if (state.feedsToday >= 2) {
                 showToast(`${state.maleName} e ${state.femaleName} sono già sazi per oggi! (Max 2 volte/giorno) 🐠`);
@@ -1681,7 +1679,6 @@
             saveState();
             updateHeaderStatsUI();
 
-            // Rilascia 6 micro-granuli dalla superficie
             for (let i = 0; i < 6; i++) {
                 foodParticles.push({
                     x: width * (0.35 + Math.random() * 0.3),
@@ -1693,7 +1690,6 @@
             showToast(`Pasto ${state.feedsToday}/2 servito a ${state.maleName} e ${state.femaleName}! 🫧`);
         });
 
-        // Bottone Anteprima Giorno / Tramonto / Notte
         document.getElementById('toggleCyclePreviewBtn').addEventListener('click', () => {
             const order = [null, 'day', 'sunset', 'night'];
             const nextIdx = (order.indexOf(state.overrideTimeMode) + 1) % order.length;
@@ -1710,7 +1706,6 @@
             showToast(labels[String(state.overrideTimeMode)]);
         });
 
-        // Apertura / Chiusura Modale Impostazioni
         const settingsModal = document.getElementById('settingsModal');
         document.getElementById('openSettingsBtn').addEventListener('click', () => {
             updateSettingsModalUI();
@@ -1723,7 +1718,6 @@
             settingsModal.classList.remove('flex');
         });
 
-        // Simula +1 Giorno per testare crescita piante
         document.getElementById('simulateDayBtn').addEventListener('click', () => {
             state.simulatedDays = (state.simulatedDays || 0) + 1;
             updateAlgaeAccumulation();
@@ -1731,22 +1725,21 @@
             saveState();
             updateSettingsModalUI();
             updateHeaderStatsUI();
-            showToast(`Simulato +1 giorno! Le piante sono cresciute 🌱`);
+            showToast(`Giorno ${getActiveDayNumber()} raggiunto! Le piante sono cresciute 🌱`);
         });
 
-        // Salva Nomi Pesci
         document.getElementById('saveSettingsBtn').addEventListener('click', () => {
             const mName = document.getElementById('maleNameInput').value.trim();
             const fName = document.getElementById('femaleNameInput').value.trim();
             if (mName) state.maleName = mName;
             if (fName) state.femaleName = fName;
             saveState();
+            updateHeaderStatsUI();
             settingsModal.classList.add('hidden');
             settingsModal.classList.remove('flex');
             showToast(`Nomi salvati: ${state.maleName} ♥ e ${state.femaleName} ♥`);
         });
 
-        // Reset acquario
         document.getElementById('resetTankBtn').addEventListener('click', () => {
             state = {
                 createdAt: Date.now(),
@@ -1778,7 +1771,7 @@
 
             drawWaterBackground(mode, time);
             drawSandPebblesAndShells(mode, time);
-            drawHouses(mode, time);
+            drawHouses(mode);
             drawCorals(mode, time);
             drawPlants(mode, time);
 
@@ -1793,13 +1786,15 @@
             requestAnimationFrame(animate);
         }
 
-        // Avvio applicazione
         window.onload = function () {
             loadState();
             resizeCanvas();
             updateHeaderStatsUI();
             updateTimeUI();
-            setInterval(updateTimeUI, 15000);
+            setInterval(() => {
+                updateTimeUI();
+                updateHeaderStatsUI();
+            }, 15000);
             requestAnimationFrame(animate);
         };
     </script>
