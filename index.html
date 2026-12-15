@@ -180,7 +180,10 @@
                 <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden pt-0">
                     <div id="plantGrowthBar" class="h-full bg-gradient-to-r from-emerald-400 to-lime-300 rounded-full transition-all duration-300" style="width: 8%"></div>
                 </div>
-                <div class="pt-2">
+                <div class="pt-2 flex flex-col gap-2">
+                    <button id="prunePlantsBtn" class="hidden w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 text-xs font-semibold transition cursor-pointer">
+                        ✂️ Pota le piante (Nuovo ciclo di crescita)
+                    </button>
                     <button id="simulateDayBtn" class="w-full py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-semibold transition cursor-pointer">
                         🌱 +1 Giorno (Avanza tempo e crescita piante)
                     </button>
@@ -197,6 +200,10 @@
                 <div>
                     <label class="block text-xs text-pink-300 mb-1">Betta Femmina (Ametista &amp; Perla)</label>
                     <input id="femaleNameInput" type="text" maxlength="18" placeholder="Es. G" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-sm text-white focus:outline-none focus:border-pink-400">
+                </div>
+                <div id="babyNameField" class="hidden">
+                    <label class="block text-xs text-teal-300 mb-1">Piccolo Betta Baby (dal Giorno 28)</label>
+                    <input id="babyNameInput" type="text" maxlength="18" placeholder="Es. ⭐" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-sm text-white focus:outline-none focus:border-teal-400">
                 </div>
             </div>
 
@@ -227,10 +234,14 @@
 
         const STORAGE_KEY = 'betta_aquarium_state_v2';
         const FULL_GROWTH_DAYS = 28;
+        const BABY_SPAWN_DAY = 27;
 
         let state = {
             createdAt: Date.now(),
             simulatedDays: 0,
+            lastPrunedDay: 0,
+            babyCelebrated: false,
+            babyName: '⭐',
             maleName: 'S',
             femaleName: 'G',
             lastCleanedAt: Date.now(),
@@ -282,9 +293,13 @@
         }
 
         function getPlantGrowthFactor() {
-            const days = getElapsedDays();
-            const progress = Math.min(1, days / FULL_GROWTH_DAYS);
+            const daysSincePrune = Math.max(0, getElapsedDays() - (state.lastPrunedDay || 0));
+            const progress = Math.min(1, daysSincePrune / FULL_GROWTH_DAYS);
             return 0.08 + progress * 0.92;
+        }
+
+        function isDay28Reached() {
+            return getElapsedDays() >= BABY_SPAWN_DAY;
         }
 
         function updateAlgaeAccumulation() {
@@ -335,7 +350,14 @@
         let foodParticles = [];
         let glassAlgaeSpots = [];
         let dustParticles = [];
-        let cleanTrails = []; // Scia luminosa quando si pulisce il vetro
+        let cleanTrails = [];
+        let goldenFluorescents = [];
+
+        const cleanerSnail = {
+            xRatio: 0.48,
+            dir: 1,
+            speed: 0.000022
+        };
 
         function getSandY(x) {
             const base = height - Math.max(58, height * 0.11);
@@ -464,8 +486,40 @@
                     finTip: '#fbcfe8',
                     finVein: 'rgba(250, 232, 255, 0.35)'
                 }
+            },
+            {
+                id: 'baby',
+                isMale: false,
+                isBaby: true,
+                x: width * 0.25,
+                y: height * 0.24,
+                vx: 0.6,
+                vy: 0.12,
+                pitch: 0,
+                targetX: width * 0.45,
+                targetY: height * 0.34,
+                facing: 1,
+                scale: 0.54,
+                swimPhase: 4.0,
+                finPhase: 2.8,
+                greetTimer: 0,
+                colors: {
+                    bodyDark: '#115e59',
+                    bodyMain: '#14b8a6',
+                    bodyLight: '#99f6e4',
+                    finBase: '#0d9488',
+                    finMid: '#5eead4',
+                    finTip: '#f9a8d4',
+                    finVein: 'rgba(204, 251, 241, 0.45)'
+                }
             }
         ];
+
+        function getFishLabel(fish) {
+            if (fish.id === 'male') return state.maleName;
+            if (fish.id === 'female') return state.femaleName;
+            return state.babyName || '⭐';
+        }
 
         // ==========================================
         // GESTIONE CICLO GIORNO / TRAMONTO / NOTTE
@@ -504,7 +558,6 @@
         // FUNZIONI DI DISEGNO REALISTICHE
         // ==========================================
 
-        // 1. Acqua Cristallina, Superficie Increspata, Raggi di Luce e Profondità
         function drawWaterBackground(mode, time) {
             const grad = ctx.createLinearGradient(0, 0, 0, height);
             if (mode === 'day') {
@@ -525,7 +578,6 @@
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, width, height);
 
-            // Raggi solari / lunari che attraversano l'acqua trasparente
             ctx.save();
             const rayCount = 7;
             for (let i = 0; i < rayCount; i++) {
@@ -555,7 +607,6 @@
             }
             ctx.restore();
 
-            // Silhouette soffuse di rocce e vegetazione lontana sullo sfondo (profondità ottica)
             ctx.save();
             ctx.fillStyle = mode === 'night'
                 ? 'rgba(6, 19, 38, 0.42)'
@@ -575,7 +626,6 @@
             ctx.fill();
             ctx.restore();
 
-            // Superficie dell'acqua ondulata e luminosa in alto
             const surfY = 58;
             ctx.save();
             const surfGrad = ctx.createLinearGradient(0, 0, 0, surfY + 14);
@@ -604,7 +654,33 @@
             ctx.stroke();
             ctx.restore();
 
-            // Pulviscolo luminoso sospeso nell'acqua
+            // Nido di bolle in superficie che cresce col passare dei giorni
+            const elapsedDays = getElapsedDays();
+            if (elapsedDays >= 0.5) {
+                const nestProgress = Math.min(1, elapsedDays / 14);
+                const nestCount = Math.floor(8 + nestProgress * 30);
+                const nestCenterX = width * 0.24;
+                ctx.save();
+                for (let i = 0; i < nestCount; i++) {
+                    const ang = i * 2.39996;
+                    const dist = Math.sqrt(i / nestCount) * (18 + nestProgress * 44);
+                    const bx = nestCenterX + Math.cos(ang) * dist * 1.45;
+                    const by = surfY + 2 + Math.sin(ang) * (dist * 0.16) + Math.sin(time * 2 + i) * 1.2;
+                    const br = 2.4 + (i % 4) * 1.0;
+
+                    const bGrad = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, 0.4, bx, by, br);
+                    bGrad.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+                    bGrad.addColorStop(0.6, 'rgba(186, 230, 253, 0.38)');
+                    bGrad.addColorStop(1, 'rgba(244, 114, 182, 0.24)');
+
+                    ctx.fillStyle = bGrad;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
             ctx.save();
             for (const p of dustParticles) {
                 p.x += p.vx;
@@ -617,9 +693,55 @@
                 ctx.fill();
             }
             ctx.restore();
+
+            // Lumachina pulitrice in basso sulla sabbia
+            cleanerSnail.xRatio += cleanerSnail.dir * cleanerSnail.speed;
+            if (cleanerSnail.xRatio > 0.86) cleanerSnail.dir = -1;
+            if (cleanerSnail.xRatio < 0.12) cleanerSnail.dir = 1;
+            const snailX = width * cleanerSnail.xRatio;
+            const snailY = getSandY(snailX) + 8;
+
+            ctx.save();
+            ctx.translate(snailX, snailY);
+            ctx.scale(cleanerSnail.dir, 1);
+            if (mode === 'night') ctx.filter = 'brightness(0.65)';
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(0, 4, 12, 3.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef3c7';
+            ctx.beginPath();
+            ctx.ellipse(1, 2, 11, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#fde68a';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(10, 1);
+            ctx.lineTo(14, -3 + Math.sin(time * 3) * 1.2);
+            ctx.moveTo(10, 2);
+            ctx.lineTo(14, 0);
+            ctx.stroke();
+
+            const shellGrad = ctx.createRadialGradient(-3, -4, 1, -1, -2, 9.5);
+            shellGrad.addColorStop(0, '#fbbf24');
+            shellGrad.addColorStop(0.65, '#d97706');
+            shellGrad.addColorStop(1, '#78350f');
+            ctx.fillStyle = shellGrad;
+            ctx.beginPath();
+            ctx.arc(-1, -2, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(-1, -2, 5.2, 0.3, 2.5);
+            ctx.stroke();
+            ctx.restore();
         }
 
-        // 2. Sabbia del Fondale, Caustiche Luminose, Ciottoli e Conchiglie
         function drawSandPebblesAndShells(mode, time) {
             const sandGrad = ctx.createLinearGradient(0, height - 110, 0, height);
             if (mode === 'day') {
@@ -762,11 +884,9 @@
             }
         }
 
-        // 3. Le 2 Casette
         function drawHouses(mode) {
             const isNight = mode === 'night' || mode === 'sunset';
 
-            // Anfora in terracotta a sinistra
             const h1x = width * 0.19;
             const h1y = getSandY(h1x) + 6;
             ctx.save();
@@ -813,7 +933,6 @@
             }
             ctx.restore();
 
-            // Casetta Grigio Chiaro con Tetto Marrone a destra
             const h2x = width * 0.77;
             const h2y = getSandY(h2x) + 5;
             ctx.save();
@@ -900,7 +1019,6 @@
             ctx.restore();
         }
 
-        // 4. Coralli Realistici
         function drawCorals(mode, time) {
             const isNight = mode === 'night';
 
@@ -1042,16 +1160,19 @@
             }
         }
 
-        // 5. Piante e Alghe a Crescita Realistica
         function drawPlants(mode, time) {
             const elapsedDays = getElapsedDays();
+            const daysSincePrune = Math.max(0, elapsedDays - (state.lastPrunedDay || 0));
+            const fluorescenceActive = isDay28Reached();
             const isNight = mode === 'night';
 
             for (const p of plants) {
                 if (p.spawnDay > 0 && elapsedDays < p.spawnDay) continue;
 
-                const plantAgeDays = Math.max(0, elapsedDays - (p.spawnDay || 0));
-                const growth = 0.08 + Math.min(1, plantAgeDays / FULL_GROWTH_DAYS) * 0.92;
+                const referenceDays = p.type === 'marimo'
+                    ? Math.max(0, elapsedDays - (p.spawnDay || 0))
+                    : daysSincePrune;
+                const growth = 0.08 + Math.min(1, referenceDays / FULL_GROWTH_DAYS) * 0.92;
 
                 const px = width * p.xRatio;
                 const py = getSandY(px) + 4;
@@ -1065,6 +1186,8 @@
                         const offsetAngle = (b - (p.blades - 1) / 2) * 0.13;
                         const bladeH = currentH * (0.7 + (b % 3) * 0.15);
                         const sway = Math.sin(time * 1.15 + p.phase + b * 0.7) * (15 * growth + 4);
+                        const tipX = offsetAngle * 75 + sway;
+                        const tipY = -bladeH;
 
                         const bGrad = ctx.createLinearGradient(0, 0, 0, -bladeH);
                         bGrad.addColorStop(0, p.color1);
@@ -1076,8 +1199,8 @@
                         ctx.quadraticCurveTo(
                             offsetAngle * 42 + sway * 0.45,
                             -bladeH * 0.55,
-                            offsetAngle * 75 + sway,
-                            -bladeH
+                            tipX,
+                            tipY
                         );
                         ctx.quadraticCurveTo(
                             offsetAngle * 42 + sway * 0.45 + 6.5,
@@ -1095,10 +1218,33 @@
                         ctx.quadraticCurveTo(
                             offsetAngle * 42 + sway * 0.45 + 3,
                             -bladeH * 0.55,
-                            offsetAngle * 75 + sway,
-                            -bladeH
+                            tipX,
+                            tipY
                         );
                         ctx.stroke();
+
+                        if (fluorescenceActive && b % 2 === 0) {
+                            const pulse = 3.2 + Math.sin(time * 3 + b + p.phase) * 1.1;
+                            ctx.save();
+                            ctx.fillStyle = '#fef08a';
+                            ctx.shadowColor = '#facc15';
+                            ctx.shadowBlur = 10;
+                            ctx.beginPath();
+                            ctx.arc(tipX, tipY, pulse, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+
+                            if (Math.random() < 0.008 && goldenFluorescents.length < 45) {
+                                goldenFluorescents.push({
+                                    x: px + tipX,
+                                    y: py + tipY,
+                                    vy: 0.28 + Math.random() * 0.28,
+                                    r: 2.2 + Math.random() * 1.6,
+                                    phase: Math.random() * Math.PI * 2,
+                                    alpha: 1
+                                });
+                            }
+                        }
                     }
                 } else if (p.type === 'marimo') {
                     const r = p.maxR * (0.35 + growth * 0.65);
@@ -1129,6 +1275,30 @@
                         ctx.moveTo(x1, y1);
                         ctx.lineTo(x2, y2);
                         ctx.stroke();
+                    }
+
+                    if (fluorescenceActive) {
+                        const gx = Math.cos(time * 1.5 + p.phase) * (r * 0.45);
+                        const gy = -r * 0.85 + Math.sin(time * 1.5 + p.phase) * 3;
+                        ctx.save();
+                        ctx.fillStyle = '#fde047';
+                        ctx.shadowColor = '#facc15';
+                        ctx.shadowBlur = 9;
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+
+                        if (Math.random() < 0.006 && goldenFluorescents.length < 45) {
+                            goldenFluorescents.push({
+                                x: px + gx,
+                                y: py + gy,
+                                vy: 0.25 + Math.random() * 0.25,
+                                r: 2 + Math.random() * 1.4,
+                                phase: Math.random() * Math.PI * 2,
+                                alpha: 1
+                            });
+                        }
                     }
                 } else if (p.type === 'anubias') {
                     const stemH = p.maxH * growth;
@@ -1165,19 +1335,62 @@
                         ctx.moveTo(0, 0);
                         ctx.lineTo(side * leafSize * 1.35, 0);
                         ctx.stroke();
+
+                        if (fluorescenceActive && l % 2 === 1) {
+                            const fx = side * leafSize * 0.85;
+                            ctx.fillStyle = '#fef08a';
+                            ctx.shadowColor = '#facc15';
+                            ctx.shadowBlur = 9;
+                            ctx.beginPath();
+                            ctx.arc(fx, -2, 3, 0, Math.PI * 2);
+                            ctx.fill();
+
+                            if (Math.random() < 0.007 && goldenFluorescents.length < 45) {
+                                goldenFluorescents.push({
+                                    x: px + lx + fx,
+                                    y: py + ly - 2,
+                                    vy: 0.26 + Math.random() * 0.25,
+                                    r: 2.1 + Math.random() * 1.5,
+                                    phase: Math.random() * Math.PI * 2,
+                                    alpha: 1
+                                });
+                            }
+                        }
                         ctx.restore();
                     }
                 }
                 ctx.restore();
             }
+
+            // Pallini dorati sognanti che si staccano e salgono verso la superficie
+            for (let i = goldenFluorescents.length - 1; i >= 0; i--) {
+                const g = goldenFluorescents[i];
+                g.y -= g.vy;
+                g.x += Math.sin(time * 1.6 + g.phase) * 0.45;
+                g.alpha -= 0.0022;
+                if (g.alpha <= 0 || g.y < 60) {
+                    goldenFluorescents.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, g.alpha);
+                ctx.fillStyle = '#fef08a';
+                ctx.shadowColor = '#facc15';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
         }
 
-        // 6. Disegno dei Pesci Betta con Inclinazione Fluida
         function drawBettaFish(fish, time) {
+            if (fish.isBaby && !isDay28Reached()) return;
+
             ctx.save();
             ctx.translate(fish.x, fish.y);
 
-            const name = fish.id === 'male' ? state.maleName : state.femaleName;
+            const name = getFishLabel(fish);
 
             if (fish.greetTimer > 0) {
                 fish.greetTimer -= 0.016;
@@ -1204,7 +1417,6 @@
                 ctx.restore();
             }
 
-            // Orienta e inclina dolcemente il Betta verso la traiettoria verticale
             ctx.scale(fish.facing * fish.scale, fish.scale);
             ctx.rotate(fish.pitch);
 
@@ -1213,7 +1425,6 @@
             const tailLen = fish.isMale ? 56 : 34;
             const tailSpread = fish.isMale ? 38 : 22;
 
-            // Pinna caudale
             const tailGrad = ctx.createLinearGradient(-12, 0, -12 - tailLen, 0);
             tailGrad.addColorStop(0, fish.colors.finBase);
             tailGrad.addColorStop(0.55, fish.colors.finMid);
@@ -1255,7 +1466,6 @@
             }
             ctx.restore();
 
-            // Pinna dorsale
             const dorsalH = fish.isMale ? 32 : 18;
             const dorsalGrad = ctx.createLinearGradient(0, -6, -24, -6 - dorsalH);
             dorsalGrad.addColorStop(0, fish.colors.finBase);
@@ -1286,7 +1496,6 @@
             }
             ctx.restore();
 
-            // Pinna anale
             const analH = fish.isMale ? 30 : 16;
             const analGrad = ctx.createLinearGradient(4, 6, -26, 6 + analH);
             analGrad.addColorStop(0, fish.colors.finBase);
@@ -1317,7 +1526,6 @@
             }
             ctx.restore();
 
-            // Pinne ventrali
             ctx.strokeStyle = fish.colors.finTip;
             ctx.lineWidth = fish.isMale ? 2.6 : 1.8;
             ctx.lineCap = 'round';
@@ -1326,7 +1534,6 @@
             ctx.quadraticCurveTo(6, 18, -2 + wave1 * 4, fish.isMale ? 28 : 17);
             ctx.stroke();
 
-            // Corpo del Betta
             const bodyGrad = ctx.createLinearGradient(-16, -9, 20, 9);
             bodyGrad.addColorStop(0, fish.colors.bodyDark);
             bodyGrad.addColorStop(0.45, fish.colors.bodyMain);
@@ -1347,7 +1554,6 @@
             ctx.arc(9, 0, 5.5, -1.1, 1.1);
             ctx.stroke();
 
-            // Pinna pettorale
             ctx.save();
             ctx.translate(6, 2);
             ctx.rotate(wave1 * 0.38);
@@ -1357,7 +1563,6 @@
             ctx.fill();
             ctx.restore();
 
-            // Occhio
             ctx.fillStyle = '#090d16';
             ctx.beginPath();
             ctx.arc(14.5, -2.2, 2.7, 0, Math.PI * 2);
@@ -1374,7 +1579,6 @@
             ctx.restore();
         }
 
-        // 7. Granuli di Cibo, Bollicine e Scia Pulizia Vetro
         function drawFoodAndBubbles() {
             for (let i = foodParticles.length - 1; i >= 0; i--) {
                 const f = foodParticles[i];
@@ -1418,7 +1622,6 @@
                 }
             }
 
-            // Scia luminosa di pulizia sul vetro
             for (let i = cleanTrails.length - 1; i >= 0; i--) {
                 const t = cleanTrails[i];
                 t.life -= 0.03;
@@ -1460,6 +1663,8 @@
         // ==========================================
         function updateBettas(time) {
             for (const fish of bettas) {
+                if (fish.isBaby && !isDay28Reached()) continue;
+
                 if (foodParticles.length > 0) {
                     let nearest = foodParticles[0];
                     let minDist = Infinity;
@@ -1489,8 +1694,17 @@
                 } else {
                     const distToTarget = Math.hypot(fish.targetX - fish.x, fish.targetY - fish.y);
                     if (distToTarget < 35 || Math.random() < 0.004) {
-                        fish.targetX = 80 + Math.random() * (width - 160);
-                        fish.targetY = 105 + Math.random() * (height - 230);
+                        if (fish.isBaby && Math.random() < 0.45) {
+                            const parent = Math.random() < 0.5 ? bettas[0] : bettas[1];
+                            fish.targetX = Math.max(70, Math.min(width - 70, parent.x + (Math.random() - 0.5) * 90));
+                            fish.targetY = Math.max(95, Math.min(height - 110, parent.y + (Math.random() - 0.5) * 70));
+                        } else if (fish.isMale && getElapsedDays() >= 0.5 && Math.random() < 0.25) {
+                            fish.targetX = width * 0.24 + (Math.random() - 0.5) * 40;
+                            fish.targetY = 82 + Math.random() * 14;
+                        } else {
+                            fish.targetX = 80 + Math.random() * (width - 160);
+                            fish.targetY = 105 + Math.random() * (height - 230);
+                        }
                     }
                 }
 
@@ -1512,7 +1726,6 @@
                     fish.facing = fish.vx >= 0 ? 1 : -1;
                 }
 
-                // Inclinazione verticale dolce (pitch) coerente con l'orientamento orizzontale
                 const targetPitch = Math.max(-0.34, Math.min(0.34, Math.atan2(fish.vy, Math.abs(fish.vx) + 0.35)));
                 fish.pitch += (targetPitch - fish.pitch) * 0.06;
 
@@ -1538,8 +1751,9 @@
 
             let touchedFish = false;
             for (const fish of bettas) {
+                if (fish.isBaby && !isDay28Reached()) continue;
                 const dist = Math.hypot(clientX - fish.x, clientY - fish.y);
-                if (dist < 52) {
+                if (dist < (fish.isBaby ? 42 : 52)) {
                     fish.greetTimer = 2.6;
                     touchedFish = true;
                     for (let i = 0; i < 3; i++) {
@@ -1559,6 +1773,10 @@
                 bettas[0].targetY = clientY - 10;
                 bettas[1].targetX = clientX + 24;
                 bettas[1].targetY = clientY + 12;
+                if (isDay28Reached()) {
+                    bettas[2].targetX = clientX;
+                    bettas[2].targetY = clientY - 22;
+                }
             }
 
             cleanGlassAt(clientX, clientY);
@@ -1614,15 +1832,26 @@
         // ==========================================
         // CONTROLLI HEADER E IMPOSTAZIONI
         // ==========================================
+        function checkBabyArrivalCelebration() {
+            if (isDay28Reached() && !state.babyCelebrated) {
+                state.babyCelebrated = true;
+                bettas[2].x = width * 0.24;
+                bettas[2].y = 85;
+                bettas[2].greetTimer = 4.0;
+                saveState();
+                showToast(`È nato un piccolo Betta ${state.babyName || '⭐'} dal nido di bolle! 🎉`);
+            }
+        }
+
         function updateHeaderStatsUI() {
-            // Counter giorni di attività nell'header
             const dayNum = getActiveDayNumber();
             document.getElementById('headerDaysText').textContent = `Giorno ${dayNum}`;
-            document.getElementById('headerFishNames').textContent = `${state.maleName} & ${state.femaleName}`;
+            document.getElementById('headerFishNames').textContent = isDay28Reached()
+                ? `${state.maleName}, ${state.femaleName} & ${state.babyName || '⭐'}`
+                : `${state.maleName} & ${state.femaleName}`;
             document.getElementById('headerActiveSubtext').textContent =
                 dayNum === 1 ? 'Attivo da 1 giorno' : `Attivo da ${dayNum} giorni`;
 
-            // Cibo e pallini visivi
             const feedBadge = document.getElementById('feedCountBadge');
             feedBadge.textContent = `${state.feedsToday}/2 oggi`;
             feedBadge.className = state.feedsToday >= 2
@@ -1636,7 +1865,6 @@
                     : 'w-2 h-2 rounded-full bg-white/20 transition-colors';
             }
 
-            // Pulizia
             const cleanPct = Math.round(state.cleanliness);
             document.getElementById('cleanPercentText').textContent = `${cleanPct}%`;
             const cleanBar = document.getElementById('cleanBar');
@@ -1667,6 +1895,21 @@
             document.getElementById('plantGrowthBar').style.width = `${growthPct}%`;
             document.getElementById('maleNameInput').value = state.maleName;
             document.getElementById('femaleNameInput').value = state.femaleName;
+
+            const pruneBtn = document.getElementById('prunePlantsBtn');
+            if (growthPct >= 100 || isDay28Reached()) {
+                pruneBtn.classList.remove('hidden');
+            } else {
+                pruneBtn.classList.add('hidden');
+            }
+
+            const babyField = document.getElementById('babyNameField');
+            if (isDay28Reached()) {
+                babyField.classList.remove('hidden');
+                document.getElementById('babyNameInput').value = state.babyName || '⭐';
+            } else {
+                babyField.classList.add('hidden');
+            }
         }
 
         document.getElementById('feedBtn').addEventListener('click', () => {
@@ -1722,28 +1965,45 @@
             state.simulatedDays = (state.simulatedDays || 0) + 1;
             updateAlgaeAccumulation();
             rebuildGlassAlgae();
+            checkBabyArrivalCelebration();
             saveState();
             updateSettingsModalUI();
             updateHeaderStatsUI();
             showToast(`Giorno ${getActiveDayNumber()} raggiunto! Le piante sono cresciute 🌱`);
         });
 
+        document.getElementById('prunePlantsBtn').addEventListener('click', () => {
+            state.lastPrunedDay = getElapsedDays();
+            saveState();
+            updateSettingsModalUI();
+            updateHeaderStatsUI();
+            showToast('Piante potate! Riparte un nuovo ciclo di crescita ✂️🌱');
+        });
+
         document.getElementById('saveSettingsBtn').addEventListener('click', () => {
             const mName = document.getElementById('maleNameInput').value.trim();
             const fName = document.getElementById('femaleNameInput').value.trim();
+            const bName = document.getElementById('babyNameInput').value.trim();
             if (mName) state.maleName = mName;
             if (fName) state.femaleName = fName;
+            if (bName) state.babyName = bName;
             saveState();
             updateHeaderStatsUI();
             settingsModal.classList.add('hidden');
             settingsModal.classList.remove('flex');
-            showToast(`Nomi salvati: ${state.maleName} ♥ e ${state.femaleName} ♥`);
+            const msg = isDay28Reached()
+                ? `Nomi salvati: ${state.maleName}, ${state.femaleName} e ${state.babyName} ♥`
+                : `Nomi salvati: ${state.maleName} ♥ e ${state.femaleName} ♥`;
+            showToast(msg);
         });
 
         document.getElementById('resetTankBtn').addEventListener('click', () => {
             state = {
                 createdAt: Date.now(),
                 simulatedDays: 0,
+                lastPrunedDay: 0,
+                babyCelebrated: false,
+                babyName: '⭐',
                 maleName: 'S',
                 femaleName: 'G',
                 lastCleanedAt: Date.now(),
@@ -1789,6 +2049,7 @@
         window.onload = function () {
             loadState();
             resizeCanvas();
+            checkBabyArrivalCelebration();
             updateHeaderStatsUI();
             updateTimeUI();
             setInterval(() => {
