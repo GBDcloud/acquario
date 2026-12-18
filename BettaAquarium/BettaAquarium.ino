@@ -827,7 +827,7 @@ void setup() {
   auto cfg = M5.config();
   M5.begin(cfg);
   M5.Display.wakeup();
-  // Direzione confermata dall'utente: non modificare
+  // Direzione confermata: non modificare
   M5.Display.setRotation(0);
   M5.Display.setBrightness(210);
   dispW = M5.Display.width();
